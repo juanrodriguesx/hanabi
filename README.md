@@ -47,7 +47,29 @@ hanabi/
 │   │   └── __init__.py
 │   ├── game_engine.py    # Motor principal (orquestrador)
 │   └── __init__.py
+```
+├── ai/                   # Sistema de Inteligência Artificial
+│   ├── environment/      # Ambiente de Aprendizagem por Reforço
+│   │   └── hanabi_env.py # Ambiente compatível com OpenAI Gym
+│   ├── agents/           # Agentes de IA
+│   │   └── dqn_agent.py  # Agente Deep Q-Network
+│   ├── training/         # Sistema de treinamento
+│   │   └── trainer.py    # Coordenador de treinamento multi-agente
+│   └── utils/            # Utilitários de análise
+│       └── analysis.py   # Estratégias baseline e análise
 ├── tests/               # Testes unitários
+├── logs/                # Logs de treinamento (gerado automaticamente)
+├── models/              # Modelos treinados (gerado automaticamente)
+├── plots/               # Gráficos de análise (gerado automaticamente)
+├── README.md            # Esta documentação
+├── requirements.txt     # Dependências do projeto
+├── architecture_overview.py  # Visão geral da arquitetura
+├── example_usage.py     # Exemplo de uso do backend
+├── ai_strategy.py       # Estratégia detalhada de IA
+├── demo_ai.py          # Demonstração completa do sistema de IA
+├── test_ai_quick.py    # Teste rápido dos componentes
+├── quick_train.py      # Treinamento rápido de demonstração
+└── train_complete.py   # Treinamento completo configurável
 ├── example_usage.py     # Exemplos de uso
 ├── requirements.txt     # Dependências
 └── README.md           # Este arquivo
@@ -76,20 +98,392 @@ hanabi/
 ### Design Patterns Utilizados
 
 - **Microservices Architecture**: Separação clara de responsabilidades
-- **Strategy Pattern**: Classes de ação intercambiáveis
-- **Service Layer Pattern**: Lógica de negócio isolada
-- **Repository Pattern**: Gerenciamento de dados
-- **Command Pattern**: Ações executáveis com validação
+- **Command Pattern**: Ações do jogo implementadas como comandos
+- **Strategy Pattern**: Diferentes estratégias de IA e baseline
+- **Observer Pattern**: Sistema de eventos para ações do jogo
+- **Factory Pattern**: Criação de jogos e agentes
 
-## 🚀 Como Usar
+## 🤖 Sistema de Inteligência Artificial
 
-### Exemplo Básico
+### Visão Geral
+
+O sistema de IA implementa **Aprendizagem por Reforço** usando **Deep Q-Learning (DQN)** para treinar agentes independentes que aprendem a jogar Hanabi cooperativamente.
+
+### Características Principais
+
+- **Multi-Agente**: Múltiplos agentes AI independentes (2-5 jogadores)
+- **Cooperativo**: Todos os agentes trabalham para o mesmo objetivo
+- **Deep Q-Learning**: Redes neurais para aproximar função Q(s,a)
+- **Experience Replay**: Buffer de experiências para estabilidade
+- **Target Network**: Rede alvo para convergência estável
+- **ε-greedy**: Estratégia de exploração vs exploitação
+
+### Componentes da IA
+
+#### 1. **Ambiente de Aprendizagem** (`ai/environment/hanabi_env.py`)
+```python
+# Ambiente compatível com OpenAI Gym
+env = HanabiEnvironment(num_players=2, max_steps=200)
+state = env.reset()
+action = agent.act(state)
+next_state, reward, done, info = env.step(action)
+```
+
+#### 2. **Agente DQN** (`ai/agents/dqn_agent.py`)
+```python
+# Agente com rede neural e replay buffer
+agent = DQNAgent(
+    state_size=128,
+    action_size=20,
+    agent_id=0,
+    learning_rate=0.001,
+    gamma=0.95
+)
+```
+
+#### 3. **Sistema de Treinamento** (`ai/training/trainer.py`)
+```python
+# Treinamento coordenado de múltiplos agentes
+trainer = HanabiTrainer(
+    num_players=2,
+    num_episodes=50000,
+    eval_frequency=1000
+)
+history = trainer.train()
+```
+
+### Representação de Estado
+
+- **Cartas Visíveis**: One-hot encoding das cartas dos outros jogadores
+- **Histórico de Dicas**: Dicas recebidas e processadas
+- **Estado das Pilhas**: Progresso dos fogos de artifício
+- **Fichas Disponíveis**: Dicas e erros restantes
+- **Contexto do Jogo**: Turno atual, cartas restantes
+
+### Espaço de Ações
+
+- **Ações 0-4**: Jogar carta nas posições 0-4 da mão
+- **Ações 5-9**: Descartar carta nas posições 0-4 da mão  
+- **Ações 10+**: Dar dicas de cor/número para outros jogadores
+
+### Sistema de Recompensas
+
+- **+10**: Carta jogada corretamente nas pilhas
+- **-5**: Carta jogada incorretamente (erro)
+- **+1**: Dica útil fornecida a outro jogador
+- **+100**: Vitória completa (pontuação máxima 25)
+- **+score**: Recompensa proporcional à pontuação final
+
+## 🚀 Como Usar o Sistema de IA
+
+### Teste Rápido
+```bash
+# Testa todos os componentes
+python test_ai_quick.py
+
+# Demonstração com treinamento curto
+python quick_train.py
+```
+
+### Treinamento Completo
+```bash
+# Treinamento padrão (2 jogadores, 50k episódios)
+python train_complete.py
+
+# Treinamento customizado
+python train_complete.py --players 3 --episodes 100000 --eval-freq 2000
+```
+
+### Demonstração Completa
+```bash
+# Demonstra ambiente, agente, baseline e treinamento
+python demo_ai.py
+```
+
+### Análise de Resultados
+```python
+from ai.utils.analysis import compare_strategies, BaselineStrategy
+
+# Compara IA treinada com estratégias baseline
+results = compare_strategies(
+    trained_agents=[agent1, agent2],
+    baseline_strategies=[BaselineStrategy.RANDOM, BaselineStrategy.CONSERVATIVE],
+    num_games=100
+)
+```
+
+## 📊 Métricas e Avaliação
+
+### Métricas de Treinamento
+- **Score por Episódio**: Pontuação final (0-25)
+- **Recompensa Total**: Soma de recompensas do episódio
+- **Taxa de Exploração (ε)**: Diminui ao longo do treinamento
+- **Loss da Rede Neural**: Erro na aproximação Q(s,a)
+
+### Métricas de Avaliação
+- **Pontuação Média**: Performance média em modo avaliação
+- **Taxa de Vitórias**: Percentual de jogos com pontuação máxima
+- **Eficiência**: Uso otimizado de fichas de dica/erro
+- **Qualidade das Dicas**: Impacto nas jogadas subsequentes
+
+### Comparação com Baselines
+- **Estratégia Aleatória**: Ações completamente aleatórias
+- **Estratégia Conservadora**: Foca em dar dicas e descartar
+- **Estratégia Agressiva**: Tenta jogar cartas frequentemente
+
+## 📈 Resultados Esperados
+
+### Progressão do Treinamento
+- **Episódios 0-10k**: Exploração, score baixo (0-5)
+- **Episódios 10k-30k**: Aprendizado básico, score médio (5-15)
+- **Episódios 30k-50k**: Convergência, score alto (15-25)
+
+### Performance Final
+- **2 Jogadores**: Score médio 18-22/25
+- **3 Jogadores**: Score médio 15-20/25  
+- **4+ Jogadores**: Score médio 12-18/25
+
+## 🔧 Configuração e Hiperparâmetros
+
+### Parâmetros DQN
+```python
+# Rede Neural
+hidden_layers = [512, 256, 128]
+learning_rate = 0.001
+dropout = 0.1
+
+# Treinamento
+gamma = 0.95              # Fator de desconto
+epsilon_start = 1.0       # Exploração inicial
+epsilon_end = 0.01        # Exploração final
+epsilon_decay = 0.995     # Decaimento de exploração
+batch_size = 32           # Tamanho do batch
+memory_size = 10000       # Tamanho do buffer
+target_update = 1000      # Atualização da target network
+```
+
+### Parâmetros de Treinamento
+```python
+# Configuração de Episódios
+num_episodes = 50000      # Total de episódios
+max_steps = 200          # Máximo de passos por episódio
+eval_frequency = 1000    # Avaliação a cada N episódios
+save_frequency = 5000    # Salvamento a cada N episódios
+log_frequency = 100      # Log a cada N episódios
+```
+
+## 📁 Estrutura de Arquivos Gerados
+
+```
+logs/hanabi_2p_YYYYMMDD_HHMMSS/
+├── config.json              # Configuração do treinamento
+├── final_report.json        # Relatório final
+└── metrics_episode_X.json   # Métricas intermediárias
+
+models/hanabi_2p_YYYYMMDD_HHMMSS/
+├── agent_0_episode_X.pth    # Modelo do agente 0
+└── agent_1_episode_X.pth    # Modelo do agente 1
+
+plots/hanabi_2p_YYYYMMDD_HHMMSS/
+└── training_progress.png    # Gráficos de progresso
+```
+
+## 🎯 Estratégias de IA Implementadas
+
+### Estratégias Baseline
+1. **RandomStrategy**: Ações completamente aleatórias
+2. **ConservativeStrategy**: Prioriza dar dicas e descartar
+3. **AggressiveStrategy**: Tenta jogar cartas frequentemente
+4. **HeuristicStrategy**: Usa regras básicas do jogo
+
+### Estratégias Avançadas (Futuro)
+1. **Self-Play**: Agentes treinam uns contra os outros
+2. **Multi-Agent PPO**: Algoritmo actor-critic para múltiplos agentes
+3. **Curriculum Learning**: Treinamento progressivo de dificuldade
+4. **Hierarchical RL**: Decomposição de ações em sub-objetivos
+
+## 🔮 Desenvolvimento Futuro
+
+### Próximas Implementações
+- [ ] **Algoritmos Avançados**: A3C, PPO, Rainbow DQN
+- [ ] **Self-Play Training**: Agentes aprendem jogando entre si
+- [ ] **Interface Humano vs IA**: Jogos mistos humano-IA
+- [ ] **Distributed Training**: Treinamento distribuído em múltiplas GPUs
+- [ ] **Communication Learning**: Aprender protocolos de comunicação
+- [ ] **Transfer Learning**: Transferir conhecimento entre configurações
+
+### Melhorias Planejadas
+- [ ] **Estado Mais Rico**: Incluir mais contexto histórico
+- [ ] **Recompensas Adaptativas**: Sistema de recompensas que evolui
+- [ ] **Análise de Teoria dos Jogos**: Equilíbrios de Nash cooperativos
+- [ ] **Visualização Avançada**: Dashboard interativo de treinamento
+- [ ] **API REST**: Interface web para jogos remotos
+- [ ] **Mobile App**: Aplicativo para jogar contra IA
+
+## 🤝 Como Usar (Backend + IA)
+
+### Exemplo Básico (Backend)
 
 ```python
 from src import create_game, GiveHintAction, PlayCardAction, Color, HintType
 
 # Criar jogo com 3 jogadores
 game = create_game(3, ["Alice", "Bob", "Carol"])
+
+# Alice dá dica de cor vermelha para Bob
+hint_action = GiveHintAction(
+    game=game,
+    target_player_id=1,  # Bob
+    hint_type=HintType.COLOR,
+    hint_value=Color.RED
+)
+result = hint_action.execute()
+
+# Bob joga primeira carta
+play_action = PlayCardAction(
+    game=game,
+    player_id=1,  # Bob
+    card_position=0
+)
+result = play_action.execute()
+```
+
+### Exemplo de IA
+
+```python
+from ai.environment.hanabi_env import HanabiEnvironment
+from ai.agents.dqn_agent import DQNAgent
+
+# Criar ambiente e agentes
+env = HanabiEnvironment(num_players=2)
+agents = [
+    DQNAgent(state_size=128, action_size=20, agent_id=0),
+    DQNAgent(state_size=128, action_size=20, agent_id=1)
+]
+
+# Jogo com IA
+state = env.reset()
+done = False
+
+while not done:
+    current_agent = agents[env.current_player_perspective]
+    action = current_agent.act(state)
+    state, reward, done, info = env.step(action)
+    
+    if done:
+        print(f"Jogo finalizado! Score: {env.game.game_state.score}/25")
+```
+
+## 🧪 Testes
+
+### Executar Testes
+```bash
+# Testes básicos do backend
+python -m pytest tests/
+
+# Teste rápido de todos os componentes (backend + IA)
+python test_ai_quick.py
+
+# Demonstração completa
+python demo_ai.py
+```
+
+### Estrutura de Testes
+```
+tests/
+├── test_models.py       # Testes dos modelos
+├── test_services.py     # Testes dos serviços
+├── test_actions.py      # Testes das ações
+├── test_game_engine.py  # Testes do motor do jogo
+├── test_ai_env.py       # Testes do ambiente de IA
+├── test_dqn_agent.py    # Testes do agente DQN
+└── test_trainer.py      # Testes do sistema de treinamento
+```
+
+## 📋 Dependências
+
+### Dependências Core
+```
+# Backend do jogo
+python>=3.8
+
+# IA e Machine Learning  
+torch>=1.12.0
+numpy>=1.21.0
+gym>=0.21.0  # Nota: migrar para gymnasium no futuro
+
+# Análise e visualização
+matplotlib>=3.5.0
+pandas>=1.4.0
+scikit-learn>=1.1.0
+
+# Logging e monitoramento
+tensorboard>=2.8.0
+wandb>=0.12.0  # Opcional para tracking avançado
+```
+
+### Instalação
+```bash
+# Instalar dependências
+pip install -r requirements.txt
+
+# Ou instalação específica para IA
+pip install torch numpy gym matplotlib pandas scikit-learn
+```
+
+## 📚 Referências e Inspirações
+
+### Artigos Científicos
+- **"Hanabi: A New Challenge for Multi-Agent Reinforcement Learning"** (DeepMind, 2019)
+- **"Playing Atari with Deep Reinforcement Learning"** (Mnih et al., 2013)
+- **"Multi-Agent Actor-Critic for Mixed Cooperative-Competitive Environments"** (Lowe et al., 2017)
+
+### Implementações de Referência
+- **Hanabi Learning Environment** (DeepMind): Base para ambiente
+- **OpenAI Gym**: Interface padrão para RL
+- **PyTorch**: Framework de deep learning
+
+### Estratégias de Hanabi
+- **Rainbow**: Agente DQN com múltiplas melhorias
+- **MARL**: Multi-Agent Reinforcement Learning approaches
+- **Theory of Mind**: Modelagem de outros agentes
+
+## 🏆 Contribuições
+
+### Como Contribuir
+1. **Fork** o repositório
+2. **Crie** uma branch para sua feature (`git checkout -b feature/AmazingFeature`)
+3. **Commit** suas mudanças (`git commit -m 'Add some AmazingFeature'`)
+4. **Push** para a branch (`git push origin feature/AmazingFeature`)
+5. **Abra** um Pull Request
+
+### Áreas de Contribuição
+- [ ] Implementação de novos algoritmos de RL
+- [ ] Melhoria na representação de estado
+- [ ] Estratégias baseline mais sofisticadas
+- [ ] Interface gráfica para visualização
+- [ ] Testes mais abrangentes
+- [ ] Documentação e tutoriais
+
+## 📄 Licença
+
+Este projeto está licenciado sob a **MIT License** - veja o arquivo [LICENSE](LICENSE) para detalhes.
+
+## 👨‍💻 Autores
+
+- **Desenvolvedor Principal** - Implementação inicial do backend e sistema de IA
+- **Comunidade** - Contribuições futuras bem-vindas!
+
+## 🙏 Agradecimentos
+
+- **DeepMind** pelo ambiente Hanabi Learning Environment
+- **OpenAI** pela interface Gym
+- **PyTorch Team** pelo framework de deep learning
+- **Comunidade Hanabi** pelas estratégias e insights
+
+---
+
+*"Hanabi é um jogo sobre cooperação e comunicação limitada - perfeito para testar IA multi-agente!"* 🎆
 
 # Ver estado do jogo para jogador 0
 state = game.get_visible_game_state(0)

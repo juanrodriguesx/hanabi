@@ -1,5 +1,4 @@
 # Dependências do projeto Hanabi Backend
-# Este projeto usa apenas bibliotecas padrão do Python
 # Versão mínima recomendada: Python 3.8+
 
 # Para desenvolvimento e testes (opcional)
@@ -7,3 +6,16 @@ pytest>=7.0.0
 black>=22.0.0
 mypy>=0.950
 flake8>=4.0.0
+
+# Para IA e Aprendizagem por Reforço
+torch>=1.12.0
+torchvision>=0.13.0
+numpy>=1.21.0
+gym>=0.21.0
+matplotlib>=3.5.0
+pandas>=1.4.0
+scikit-learn>=1.1.0
+
+# Para logging e visualização
+tensorboard>=2.8.0
+wandb>=0.12.0
